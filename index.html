@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Engineer World's Fair 2026 — Side Event Navigator</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FAF9F6;
+    --card: #FFFFFF;
+    --ink: #1A1916;
+    --ink-soft: #5C594F;
+    --ink-faint: #908C80;
+    --line: #E6E3DA;
+    --line-soft: #F0EEE7;
+    --navy: #1B2A4A;
+
+    --c-social: #E8643C;
+    --c-tech: #2563EB;
+    --c-workshop: #1D9E75;
+    --c-dinner: #B0398E;
+    --c-general: #D98A0B;
+
+    --bg-social: #FCEDE7;
+    --bg-tech: #E7EFFD;
+    --bg-workshop: #E2F3EC;
+    --bg-dinner: #F8E8F2;
+    --bg-general: #FBF0DC;
+
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: var(--font-body);
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    overflow: hidden;
+  }
+  @media (max-width: 860px) { body { overflow: auto; } }
+
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  @media (max-width: 860px) { .app { height: auto; min-height: 100vh; } }
+
+  /* ---------- Header ---------- */
+  header {
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    flex-shrink: 0;
+    z-index: 600;
+  }
+  .header-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 22px 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .brand h1 {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .brand .sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-faint);
+  }
+  .header-meta {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    text-align: right;
+  }
+  .header-meta b { color: var(--ink); font-weight: 500; }
+
+  /* ---------- Day scrubber ---------- */
+  .scrubber {
+    display: flex;
+    gap: 6px;
+    padding: 0 22px 12px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .day-pill {
+    flex-shrink: 0;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 11px;
+    padding: 7px 13px 8px;
+    cursor: pointer;
+    text-align: left;
+    min-width: 76px;
+    transition: border-color .15s, background .15s, transform .1s;
+    font-family: inherit;
+  }
+  .day-pill:hover { border-color: var(--ink-faint); }
+  .day-pill:active { transform: translateY(1px); }
+  .day-pill.active { background: var(--navy); border-color: var(--navy); }
+  .day-pill.active .dp-dow,
+  .day-pill.active .dp-date { color: #fff; }
+  .day-pill.active .dp-count { color: #C7D0E0; }
+  .day-pill.all { min-width: auto; display: flex; align-items: center; }
+  .dp-dow {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    display: block;
+  }
+  .dp-date {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+  .dp-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-soft);
+    display: block;
+    margin-top: 1px;
+  }
+  .day-pill.all .dp-date { font-size: 13px; }
+
+  /* ---------- Filter row ---------- */
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 22px 14px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 20px;
+    padding: 5px 12px 5px 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    cursor: pointer;
+    user-select: none;
+    transition: all .14s;
+    font-family: inherit;
+  }
+  .chip:hover { border-color: var(--ink-faint); }
+  .chip .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .chip.off { opacity: 0.42; }
+  .chip.off .dot { background: var(--ink-faint) !important; }
+  .chip.active { color: var(--ink); border-color: var(--ink-faint); background: var(--line-soft); }
+
+  .search-wrap { margin-left: auto; position: relative; }
+  .search-wrap input {
+    font-family: var(--font-body);
+    font-size: 13px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 20px;
+    padding: 7px 14px 7px 32px;
+    width: 200px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color .15s, width .2s;
+  }
+  .search-wrap input:focus { border-color: var(--navy); width: 230px; }
+  .search-wrap::before {
+    content: "⌕";
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-faint);
+    font-size: 15px;
+  }
+  @media (max-width: 860px) {
+    .search-wrap { margin-left: 0; width: 100%; }
+    .search-wrap input { width: 100%; }
+    .search-wrap input:focus { width: 100%; }
+  }
+
+  /* ---------- View toggle (mobile) ---------- */
+  .view-toggle { display: none; gap: 0; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .view-toggle button {
+    border: none; background: var(--card); padding: 8px 18px;
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; cursor: pointer; color: var(--ink-soft);
+  }
+  .view-toggle button.active { background: var(--navy); color: #fff; }
+  @media (max-width: 860px) { .view-toggle { display: flex; } }
+
+  /* ---------- Main split ---------- */
+  .main { display: flex; flex: 1; min-height: 0; }
+  @media (max-width: 860px) { .main { flex-direction: column; } }
+
+  .agenda {
+    width: 46%;
+    max-width: 560px;
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    background: var(--paper);
+  }
+  @media (max-width: 860px) {
+    .agenda { width: 100%; max-width: none; border-right: none; height: auto; }
+    .agenda.hide-mobile { display: none; }
+  }
+
+  .day-block { border-bottom: 1px solid var(--line); }
+  .day-bar {
+    position: sticky; top: 0; z-index: 5;
+    background: rgba(250,249,246,0.93);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    padding: 11px 22px 9px;
+    border-bottom: 1px solid var(--line-soft);
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .day-bar h2 {
+    font-family: var(--font-display);
+    font-size: 14px; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .day-bar .dcount {
+    font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint);
+  }
+  .day-bar .dnote {
+    margin-left: auto; font-family: var(--font-mono); font-size: 10px;
+    color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  .event-row {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 14px;
+    padding: 13px 22px;
+    border-bottom: 1px solid var(--line-soft);
+    cursor: pointer;
+    transition: background .12s;
+    position: relative;
+  }
+  .event-row:hover { background: var(--card); }
+  .event-row.sel { background: var(--card); }
+  .event-row.sel::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--rowc, var(--navy));
+  }
+  .ev-time {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    padding-top: 1px;
+    line-height: 1.35;
+  }
+  .ev-time .end { color: var(--ink-faint); font-weight: 400; font-size: 11px; display: block; }
+  .ev-body { min-width: 0; }
+  .ev-title {
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    line-height: 1.3; margin-bottom: 4px;
+    font-family: var(--font-body); letter-spacing: -0.005em;
+  }
+  .ev-loc {
+    font-size: 12px; color: var(--ink-soft);
+    display: flex; align-items: center; gap: 5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ev-loc .pin { color: var(--rowc, var(--ink-faint)); flex-shrink: 0; }
+  .ev-cat {
+    display: inline-block; margin-top: 6px;
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.09em;
+    padding: 2px 7px; border-radius: 4px;
+  }
+  .ev-host {
+    font-size: 11px; color: var(--ink-faint); margin-top: 3px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .empty { padding: 60px 22px; text-align: center; color: var(--ink-faint); }
+  .empty .big { font-family: var(--font-display); font-size: 16px; color: var(--ink-soft); margin-bottom: 6px; }
+
+  /* ---------- Map ---------- */
+  .map-col { flex: 1; position: relative; min-width: 0; }
+  @media (max-width: 860px) {
+    .map-col { height: 70vh; min-height: 420px; }
+    .map-col.hide-mobile { display: none; }
+  }
+  #map { width: 100%; height: 100%; background: #E8EDF0; z-index: 1; }
+  #map.base-dark { background: #0E1320; }
+  #map.base-light { background: #E9EBEE; }
+  #map.base-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.75); }
+  #map.base-light .leaflet-tile-pane { filter: grayscale(1) brightness(1.04) contrast(0.84); }
+
+  .leaflet-container { font-family: var(--font-body); }
+
+  /* ---------- Timeline (clock) ---------- */
+  .timeline-bar { padding: 0 22px 12px; }
+  .time-toggle {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line); background: var(--card);
+    border-radius: 20px; padding: 6px 14px;
+    font-family: var(--font-body); font-size: 12.5px; font-weight: 500;
+    color: var(--ink-soft); cursor: pointer; transition: all .14s;
+  }
+  .time-toggle:hover { border-color: var(--ink-faint); }
+  .time-toggle.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .time-toggle .tt-ic { font-size: 14px; }
+
+  .timeline {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 11px; padding: 12px 16px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 13px;
+  }
+  .timeline[hidden] { display: none; }
+  .play-btn {
+    width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--paper);
+    font-size: 12px; color: var(--ink); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color .14s, background .14s;
+  }
+  .play-btn:hover { border-color: var(--ink-faint); }
+  .play-btn.playing { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .tl-track { flex: 1; min-width: 0; }
+  .tl-track input[type=range] {
+    width: 100%; -webkit-appearance: none; appearance: none;
+    height: 4px; border-radius: 2px; background: var(--line); outline: none; margin: 0;
+  }
+  .tl-track input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--navy); border: 3px solid #fff;
+    box-shadow: 0 1px 5px rgba(20,20,15,0.3); cursor: pointer;
+  }
+  .tl-track input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--navy);
+    border: 3px solid #fff; box-shadow: 0 1px 5px rgba(20,20,15,0.3); cursor: pointer;
+  }
+  .tl-ticks {
+    display: flex; justify-content: space-between; margin-top: 6px;
+    font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-faint);
+    letter-spacing: 0.04em;
+  }
+  .tl-readout { flex-shrink: 0; text-align: right; min-width: 92px; }
+  .tl-readout #clockReadout {
+    font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--ink);
+    display: block; line-height: 1.1;
+  }
+  .tl-readout .tl-count {
+    font-family: var(--font-mono); font-size: 10px; color: var(--ink-faint);
+    display: block; margin-top: 2px;
+  }
+  @media (max-width: 560px) {
+    .timeline { flex-wrap: wrap; }
+    .tl-track { order: 3; flex-basis: 100%; }
+  }
+
+  .legend {
+    position: absolute; left: 14px; bottom: 14px; z-index: 500;
+    background: rgba(255,255,255,0.96);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 11px 13px;
+    box-shadow: 0 2px 14px rgba(20,20,15,0.08);
+    max-width: 190px;
+  }
+  .legend h3 {
+    font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--ink-faint); margin-bottom: 8px; font-weight: 500;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 11.5px; margin-bottom: 5px; color: var(--ink-soft); }
+  .legend-item:last-child { margin-bottom: 0; }
+  .legend-item .ld { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-item .lstar {
+    width: 13px; height: 13px; flex-shrink: 0; color: var(--navy);
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+
+  /* custom markers */
+  .pin-marker {
+    width: 19px; height: 19px; border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    border: 2px solid #fff;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.45);
+    cursor: pointer;
+    transition: width .15s, height .15s, box-shadow .15s, opacity .15s;
+  }
+  .pin-marker.big { width: 25px; height: 25px; }
+  .pin-marker.hot {
+    width: 25px; height: 25px;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.6), 0 2px 8px rgba(0,0,0,0.5);
+    z-index: 500;
+  }
+  .pin-marker.dim { opacity: 0.22; }
+  .moscone-marker {
+    width: 30px; height: 30px;
+    background: #FBFAF7;
+    border: 2px solid var(--navy);
+    border-radius: 7px;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.5), 0 2px 12px rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .moscone-marker span {
+    transform: rotate(-45deg); color: var(--navy); font-family: var(--font-display);
+    font-weight: 700; font-size: 15px;
+  }
+
+  /* basemap toggle */
+  .basemap-toggle {
+    position: absolute; right: 12px; top: 12px; z-index: 500;
+    display: flex; border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 8px; overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+  }
+  .basemap-toggle button {
+    border: none; background: rgba(28,32,44,0.82); color: #C7CDDA;
+    padding: 6px 13px; font-family: var(--font-mono); font-size: 10.5px;
+    text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer;
+  }
+  .basemap-toggle button.active { background: #fff; color: var(--navy); font-weight: 700; }
+
+  .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 4px 20px rgba(20,20,15,0.15); }
+  .leaflet-popup-content { margin: 13px 15px; font-family: var(--font-body); }
+  .pop-cat {
+    font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase;
+    letter-spacing: 0.09em; font-weight: 500; padding: 2px 7px; border-radius: 4px;
+    display: inline-block; margin-bottom: 7px;
+  }
+  .pop-title { font-size: 14px; font-weight: 600; line-height: 1.3; margin-bottom: 6px; color: var(--ink); }
+  .pop-meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); margin-bottom: 3px; }
+  .pop-link {
+    display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600;
+    color: var(--navy); cursor: pointer; text-decoration: none;
+  }
+  .pop-link:hover { text-decoration: underline; }
+
+  /* ---------- Detail drawer ---------- */
+  .drawer-scrim {
+    position: fixed; inset: 0; background: rgba(20,20,15,0.28);
+    z-index: 900; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .drawer-scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: 400px; max-width: 92vw;
+    background: var(--paper);
+    z-index: 1000;
+    box-shadow: -6px 0 30px rgba(20,20,15,0.16);
+    transform: translateX(100%);
+    transition: transform .26s cubic-bezier(.4,0,.2,1);
+    display: flex; flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .drawer-accent { height: 4px; width: 44px; border-radius: 2px; margin-bottom: 13px; }
+  .drawer-close {
+    position: absolute; top: 16px; right: 18px;
+    background: none; border: none; font-size: 22px; line-height: 1;
+    color: var(--ink-faint); cursor: pointer; padding: 4px;
+  }
+  .drawer-close:hover { color: var(--ink); }
+  .drawer-cat {
+    font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.1em; font-weight: 500; padding: 3px 9px; border-radius: 5px;
+    display: inline-block; margin-bottom: 11px;
+  }
+  .drawer-title {
+    font-family: var(--font-display); font-size: 20px; font-weight: 600;
+    line-height: 1.22; letter-spacing: -0.02em; padding-right: 24px;
+  }
+  .drawer-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+  .d-field { margin-bottom: 16px; }
+  .d-label {
+    font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--ink-faint); margin-bottom: 4px;
+  }
+  .d-value { font-size: 14px; color: var(--ink); line-height: 1.5; }
+  .d-value.mono { font-family: var(--font-mono); font-size: 13px; }
+  .d-desc { font-size: 13.5px; color: var(--ink-soft); line-height: 1.6; }
+  .d-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 4px; }
+  .d-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line); background: var(--card);
+    border-radius: 9px; padding: 9px 14px;
+    font-family: var(--font-body); font-size: 13px; font-weight: 500;
+    color: var(--ink); cursor: pointer; text-decoration: none;
+    transition: border-color .14s, background .14s;
+  }
+  .d-btn:hover { border-color: var(--ink-faint); background: var(--line-soft); }
+  .d-btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .d-btn.primary:hover { background: #14213b; }
+  .d-btn .ic { font-size: 15px; line-height: 1; }
+  .approx-note {
+    font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-faint);
+    background: var(--line-soft); padding: 7px 10px; border-radius: 7px; margin-top: 4px;
+  }
+
+  /* scrollbars */
+  .agenda::-webkit-scrollbar, .drawer-body::-webkit-scrollbar { width: 9px; }
+  .agenda::-webkit-scrollbar-thumb, .drawer-body::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
+  .scrubber::-webkit-scrollbar { height: 5px; }
+  .scrubber::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+  :focus-visible { outline: 2px solid var(--c-tech); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>AI Engineer World's Fair</h1>
+        <span class="sub">Side Event Navigator · 2026</span>
+      </div>
+      <div class="header-meta">
+        <b id="visibleCount">0</b> events shown · main venue <b>Moscone West</b><br>
+        Jun 27 – Jul 2 · San Francisco
+      </div>
+    </div>
+
+    <div class="scrubber" id="scrubber"></div>
+
+    <div class="timeline-bar">
+      <button class="time-toggle" id="timeToggle"><span class="tt-ic">◷</span> Filter by time of day</button>
+      <div class="timeline" id="timeline" hidden>
+        <button class="play-btn" id="playBtn" aria-label="Play through the day">▶</button>
+        <div class="tl-track">
+          <input type="range" id="clock" min="420" max="1410" step="15" value="1080" aria-label="Time of day">
+          <div class="tl-ticks"><span>7a</span><span>10a</span><span>1p</span><span>4p</span><span>7p</span><span>10p</span></div>
+        </div>
+        <div class="tl-readout">
+          <span id="clockReadout">6:00 PM</span>
+          <span class="tl-count" id="clockCount"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <button class="chip active" data-cat="social"><span class="dot" style="background:var(--c-social)"></span>Social</button>
+      <button class="chip active" data-cat="tech"><span class="dot" style="background:var(--c-tech)"></span>Technical</button>
+      <button class="chip active" data-cat="workshop"><span class="dot" style="background:var(--c-workshop)"></span>Workshop</button>
+      <button class="chip active" data-cat="dinner"><span class="dot" style="background:var(--c-dinner)"></span>Dinner</button>
+      <button class="chip active" data-cat="general"><span class="dot" style="background:var(--c-general)"></span>General</button>
+      <div class="view-toggle" id="viewToggle">
+        <button class="active" data-view="list">List</button>
+        <button data-view="map">Map</button>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="search" placeholder="Search events, hosts, venues…" aria-label="Search events">
+      </div>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="agenda" id="agenda"></div>
+    <div class="map-col hide-mobile" id="mapCol">
+      <div id="map"></div>
+      <div class="basemap-toggle" id="basemapToggle">
+        <button class="active" data-base="dark">Dark</button>
+        <button data-base="light">Light</button>
+      </div>
+      <div class="legend">
+        <h3>Categories</h3>
+        <div class="legend-item"><span class="ld" style="background:var(--c-social)"></span>Social / networking</div>
+        <div class="legend-item"><span class="ld" style="background:var(--c-tech)"></span>Technical / panel</div>
+        <div class="legend-item"><span class="ld" style="background:var(--c-workshop)"></span>Workshop / hands-on</div>
+        <div class="legend-item"><span class="ld" style="background:var(--c-dinner)"></span>Dinner / private</div>
+        <div class="legend-item"><span class="ld" style="background:var(--c-general)"></span>General / sports</div>
+        <div class="legend-item" style="margin-top:7px;border-top:1px solid var(--line-soft);padding-top:7px"><span class="lstar">◆</span>Moscone West (main venue)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer-scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <button class="drawer-close" id="drawerClose" aria-label="Close">✕</button>
+    <div class="drawer-accent" id="dAccent"></div>
+    <span class="drawer-cat" id="dCat"></span>
+    <div class="drawer-title" id="dTitle"></div>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+"use strict";
+
+const MOSCONE = { lat: 37.7837, lng: -122.4014 };
+
+const CATS = {
+  social:   { label: "Social",    color: "#E8643C", bg: "#FCEDE7", text: "#993C1D" },
+  tech:     { label: "Technical", color: "#2563EB", bg: "#E7EFFD", text: "#0C447C" },
+  workshop: { label: "Workshop",  color: "#1D9E75", bg: "#E2F3EC", text: "#0F6E56" },
+  dinner:   { label: "Dinner",    color: "#B0398E", bg: "#F8E8F2", text: "#72243E" },
+  general:  { label: "General",   color: "#D98A0B", bg: "#FBF0DC", text: "#854F0B" }
+};
+
+// approx:true = coordinate is a best-effort placement (venue listed only as "San Francisco" / "SoMa")
+const EVENTS = [
+  { id:1,  name:"AI Engineer Kids Day", host:"Neo4j", date:"2026-06-28", time:"12:30 PM – 4:30 PM", cat:"workshop", loc:"Digital Jungle SF, 972 Mission St", lat:37.7826, lng:-122.4090, desc:"Hands-on AI and coding workshops for kids aged 9–15 led by Cassandra Chin and Kaitlyn Hornbuckle. Kids build with Arduino sensors and create games with Claude + Godot. Parents encouraged to join." },
+  { id:2,  name:"AI Engineer World's Fair Hackathon 2026", host:"Cerebral Valley", date:"2026-06-27", time:"9:00 AM – 5:00 PM", cat:"general", loc:"San Francisco", lat:37.7805, lng:-122.4050, approx:true, desc:"The second official AIE World's Fair Hackathon. Explore recursive self-improvement: build systems that learn from their own outputs. Winners receive $10,000+ in cash prizes, partner credits, and tickets to AIE." },
+  { id:3,  name:"Women in Frontier AI — SF Park Edition", host:"Rajlaxmi (RJ)", date:"2026-06-28", time:"3:00 PM", cat:"social", loc:"Dolores Park", lat:37.7596, lng:-122.4269, desc:"An open-invite meetup at Dolores Park for women working at the frontier of AI. Come hang out, make new friends, and enjoy the park." },
+  { id:4,  name:"SG in SF (an aie crossover episode)", host:"Pebblebed VC & 65Labs", date:"2026-06-28", time:"6:00 PM – 9:30 PM", cat:"social", loc:"San Francisco", lat:37.7840, lng:-122.3990, approx:true, desc:"SG builders are in SF for AIE — a crossover episode with the team behind AI Engineer Singapore and 65Labs. Behind-the-scenes stories, a look at Singapore's builder community, food and drinks." },
+  { id:5,  name:"AI Engineer Morning Run", host:"Justin Poehnelt", date:"2026-06-29", time:"7:00 AM – 7:30 AM", cat:"general", loc:"Moscone West", lat:37.7837, lng:-122.4014, desc:"An easy morning group run before the AI Engineer World's Fair. Route TBD. Social run." },
+  { id:6,  name:"Agent Run", host:"Entire", date:"2026-06-29", time:"9:00 AM – 10:00 AM", cat:"general", loc:"Ferry Building", lat:37.7955, lng:-122.3937, desc:"Join AI builders for a chill, easy group fun run before AIE. Ends at a coffee shop nearby — coffee on Entire." },
+  { id:7,  name:"AI4Science@AIE", host:"Scott Reed", date:"2026-06-29", time:"4:00 PM", cat:"tech", loc:"Moscone Center", lat:37.7840, lng:-122.4010, desc:"Informal get-together for AIE SF attendees with interest in the AI4Science space." },
+  { id:8,  name:"Human Connection in the Age of AI", host:"Joyce Zhang & Carole Robin", date:"2026-06-29", time:"5:00 PM – 6:00 PM", cat:"workshop", loc:"Moscone West", lat:37.7837, lng:-122.4014, desc:"A workshop on developing effective relationships, with a live demo of connection tools from Stanford's Touchy Feely course and Leaders in Tech programs. Hosted by Joyce Zhang and Carole Robin." },
+  { id:9,  name:"Retrieval for Agents", host:"Hornet.dev", date:"2026-06-29", time:"5:00 PM – 9:00 PM", cat:"tech", loc:"San Francisco", lat:37.7830, lng:-122.3995, approx:true, desc:"A Hornet evening at AIE. Jo Kristian Bergum (CEO) on next-generation retrieval systems for agents: workload shape, retrieval tool abstractions, relevance across turns. Special guests, Q&A, drinks, food." },
+  { id:10, name:"Harness Engineering: State of the Art in Agent Harnesses", host:"Agentic Engineering", date:"2026-06-29", time:"5:30 PM", cat:"tech", loc:"San Francisco", lat:37.7850, lng:-122.4030, approx:true, desc:"A highly technical event on harness engineering for AI agents, especially coding agents. Talks from Dat Ngo (Arize), Arun Kumar (RapidFire), Myeongsoo Kim (AWS / Kiro), Linghua Jin (CocoIndex) on planning loops, context management, verification, and error recovery." },
+  { id:11, name:"{SoMa} AI Conspiracy Dinner by Superlinked", host:"Superlinked", date:"2026-06-29", time:"5:30 PM – 8:00 PM", cat:"dinner", loc:"Marlowe, San Francisco", lat:37.7715, lng:-122.4000, desc:"Claude tokens busting budgets? Come conspire to get them under control. Superlinked is building the token offload layer for AI agents. Invite-only dinner at a private patio @ Marlowe near Moscone." },
+  { id:12, name:"Model Independence Day", host:"Factory", date:"2026-06-29", time:"6:00 PM – 10:00 PM", cat:"social", loc:"The Melody, San Francisco", lat:37.7780, lng:-122.4095, desc:"Celebrate being independent of model choice. Join Factory at The Melody for food, drinks, lightning talks from model-agnostic builders (Factory, Merge, Fireworks, E2B & more), networking, and a party." },
+  { id:13, name:"Cafe Compute: Multi-Modal Edition", host:"Cerebras & Google DeepMind", date:"2026-06-29", time:"7:00 PM – 9:00 PM", cat:"tech", loc:"San Francisco", lat:37.7820, lng:-122.4035, approx:true, desc:"Cerebras and Google DeepMind present Cafe Compute, cohosted with Modern Capital. A pop-up coffeeshop with barista bar, snacks and couches. Experience Cerebras' inference and try Google DeepMind's Gemma 4 multi-modal models." },
+  { id:14, name:"PlanetScale x Low Level: Security in the AI era", host:"PlanetScale & Low Level", date:"2026-06-29", time:"7:00 PM – 10:00 PM", cat:"tech", loc:"PlanetScale, 108 Natoma St", lat:37.7872, lng:-122.3978, desc:"What happens to security when anyone can ship code at AI speed? A panel on supply chain attacks, the vulnerability wave from AI-accelerated development, and how security is adapting. With Ed (Low Level), Clint Gibler (OpenAI), Nick Van Wiggeren (PlanetScale)." },
+  { id:15, name:"Coffeeflare", host:"Cloudflare", date:"2026-06-30", time:"7:00 AM – 10:00 AM", cat:"social", loc:"Sightglass Coffee", lat:37.7768, lng:-122.4103, desc:"Pre-game Day 2 with the Cloudflare crew at Sightglass Coffee. Talk all things AI, agents, and architecture. Grab a brew, tell them what you're building, peek at the product pipeline, score limited-edition swag." },
+  { id:16, name:"All-Day World Cup Viewing Lounge", host:"Baseten, Reducto & LangChain", date:"2026-06-30", time:"11:00 AM – 7:00 PM", cat:"general", loc:"The Harlequin, 68 4th St", lat:37.7847, lng:-122.4055, desc:"An all-day World Cup viewing lounge for AI engineers. Free-flowing food, drinks, big screens, and wifi for co-working, right across from Moscone. Come and go throughout the day as matches happen." },
+  { id:17, name:"The Agent Open", host:"Braintrust", date:"2026-06-30", time:"3:00 PM", cat:"general", loc:"San Francisco", lat:37.7855, lng:-122.4045, approx:true, desc:"The first ever Agent Open! Pickleball, food, drinks, AI conversations, and a tournament bracket. Co-hosted by LlamaIndex, Braintrust, turbopuffer, Cursor, Parallel, Modal, and Browserbase." },
+  { id:18, name:"Private Leadership Dinner — Human Data & AI", host:"G2i.ai & AI Circle", date:"2026-06-30", time:"5:00 PM", cat:"dinner", loc:"San Francisco", lat:37.7860, lng:-122.4055, approx:true, desc:"An evening of fine dining and conversation with leaders in Human Data and AI. Invite-only; brings together executives, researchers, and founders from top AI labs and companies. By approval only." },
+  { id:19, name:"Snyk Community Jam: San Francisco", host:"Snyk", date:"2026-06-30", time:"5:00 PM", cat:"tech", loc:"260 California St", lat:37.7935, lng:-122.3995, desc:"As AI expands across the development lifecycle, so do new risks. An in-person gathering on practical AI security insights, real-world challenges, and the community shaping what comes next." },
+  { id:20, name:"Future Code: Rewriting the Developer Frontier", host:"GitHub", date:"2026-06-30", time:"5:15 PM", cat:"tech", loc:"GitHub HQ", lat:37.7823, lng:-122.3915, desc:"An evening at GitHub HQ — a micro summit with engineers, open source maintainers, and founders rethinking the next generation of code. Speakers: Ryan Lopopolo (OpenAI), Alex Zenla (Edera), Thomas Dohmke (Entire)." },
+  { id:21, name:"The AI Builders Mixer", host:"Hetz, Valley Capital, Flox & Willow", date:"2026-06-30", time:"5:30 PM", cat:"social", loc:"Joujou, San Francisco", lat:37.7848, lng:-122.4040, desc:"An intimate evening of cocktails and conversation. Connecting founders, engineering leaders, data executives, operators, and investors building and backing the next generation of AI systems. Approval required." },
+  { id:22, name:"AI Engineer Builder Lounge at Convex", host:"Convex", date:"2026-06-30", time:"5:30 PM – 8:30 PM", cat:"social", loc:"San Francisco", lat:37.7835, lng:-122.4060, approx:true, desc:"Convex opens up the lounge for a night of building. Food, drinks, records spinning. Bring your laptop and make progress on whatever you're building. Co-hosted with 65Labs." },
+  { id:23, name:"AI Engineer World Fair Demos & Happy Hour", host:"Cerebral Valley & Shack15", date:"2026-06-30", time:"6:00 PM – 10:00 PM", cat:"social", loc:"Shack15, San Francisco", lat:37.7956, lng:-122.3935, desc:"A private evening at Shack15 to end Day 2. Founders, engineers, and researchers share ideas and learnings, with demos running through the night. Private 21+ event — apply and be approved." },
+  { id:24, name:"Deploy, Scale, Score: DigitalOcean + Vermilion AI Infra Social", host:"DigitalOcean & Vermilion Cliffs", date:"2026-06-30", time:"6:00 PM", cat:"social", loc:"Woodbury, 685 3rd St", lat:37.7807, lng:-122.3950, desc:"Cap off Day 1 with World Cup viewing and a group of startups, operators, and founders. With AI Infra startups including Aranya, Atomic, Baz, Cognee, Keycard, Lemma, and Paper Compute." },
+  { id:25, name:"AI Leaders Dinner — SF", host:"Daytona, Infinum & Aikido", date:"2026-06-30", time:"Evening", cat:"dinner", loc:"San Francisco", lat:37.7865, lng:-122.4030, approx:true, desc:"An evening of food, drinks, and real conversations on the sidelines of AIE. Connect with founders, CEOs, CTOs, senior engineers, and GTM leaders building and scaling AI in the real world." },
+  { id:26, name:"Sonar's Sunset Cruise", host:"Sonar", date:"2026-06-30", time:"7:00 PM – 9:30 PM", cat:"social", loc:"San Francisco (boarding)", lat:37.7980, lng:-122.3935, approx:true, desc:"A sunset cruise during AIE. Board at 7:15 PM for drinks, views, and good times on the water. You don't have to attend the conference to register. Seats are limited." },
+  { id:27, name:"The Low Latency Lounge", host:"Deepgram, Together AI & Runware", date:"2026-06-30", time:"7:00 PM – 10:00 PM", cat:"tech", loc:"San Francisco", lat:37.7825, lng:-122.4025, approx:true, desc:"The expo hall closes and the Low Latency Lounge begins. An evening for engineers shipping the fastest AI on the planet. Open bar, light bites, and a special surprise. No conference badge required." },
+  { id:28, name:"Agents & Bagels: AIEWF'26 Breakfast Meet Up", host:"Scalekit, Ref, Telnyx & PromptQL", date:"2026-07-01", time:"8:00 AM – 9:00 AM", cat:"social", loc:"Moscone Center", lat:37.7840, lng:-122.4010, desc:"A special edition of Agents & Bagels alongside AIE. Bagels, real talk, and the hallway conversations that don't happen on the main stage. Space is limited." },
+  { id:29, name:"Innhouse with E2B & Inngest", host:"E2B & Inngest", date:"2026-07-01", time:"12:00 PM – 2:00 PM", cat:"workshop", loc:"San Francisco", lat:37.7832, lng:-122.4030, approx:true, desc:"Lunch just steps from Moscone West. Grab-and-go from Señor Sisig, matcha & coffee, swag, and a rooftop DJ. Space is limited." },
+  { id:30, name:"Keycard Workshop @ AI Engineer World's Fair", host:"Keycard", date:"2026-07-01", time:"12:00 PM – 3:00 PM", cat:"workshop", loc:"111 Minna Gallery, 111 Minna St", lat:37.7873, lng:-122.3995, desc:"Your agents reach for real tools and real data — the risk is the standing secret they hold. A hands-on workshop: build a custom support-escalation MCP server in TypeScript and lock it down end to end. Lunch provided." },
+  { id:31, name:"Agentic After Hours, SF", host:"Buildify", date:"2026-07-01", time:"4:00 PM – 7:30 PM", cat:"social", loc:"San Francisco", lat:37.7850, lng:-122.4040, approx:true, desc:"After AIE, join founders, operators, GTM leaders & AI builders for an evening on agents, sales, and the future of revenue teams. Capacity is intentionally limited." },
+  { id:32, name:"AIE USA World Cup Watch Party", host:"Exa, Fastino, LanceDB & Extend", date:"2026-07-01", time:"4:30 PM – 8:30 PM", cat:"general", loc:"San Francisco", lat:37.7818, lng:-122.4045, approx:true, desc:"Take a break from AIE to root for Team USA with a curated group of AI data stack builders and operators. A relaxed evening of good food, cold drinks, and soccer." },
+  { id:33, name:"Game On: The AI Stack Social", host:"Arize, AWS, Band AI, CrewAI & Yugabyte", date:"2026-07-01", time:"5:00 PM – 8:00 PM", cat:"social", loc:"San Francisco", lat:37.7822, lng:-122.4055, approx:true, desc:"Skip the stuffy networking. Arcade games, World Cup on the big screen, food, drinks, swag, and actual conversations with people building AI infrastructure. A 10-minute walk from Moscone." },
+  { id:34, name:"What open agents can actually do — Together AI & NVIDIA", host:"Together AI & NVIDIA", date:"2026-07-01", time:"5:00 PM – 8:30 PM", cat:"tech", loc:"San Francisco", lat:37.7845, lng:-122.4020, approx:true, desc:"A fireside chat between James Zou (Together AI) and Venkat Srinivasan (NVIDIA) on collective agent intelligence, open models for agentic systems, and open infrastructure. Live Q&A, food, drinks, World Cup." },
+  { id:35, name:"When DevEx Meets AI: An Off-the-Record Gathering", host:"Hangar DX powered by Aviator", date:"2026-07-01", time:"5:00 PM – 7:00 PM", cat:"tech", loc:"San Francisco", lat:37.7855, lng:-122.4015, approx:true, desc:"An evening of food and conversation with senior engineering leaders rethinking developer productivity in the age of AI. Hosted by The Hangar, a curated community focused on developer experience." },
+  { id:36, name:"World Cup x AI Engineer — A Night by G2i", host:"G2i", date:"2026-07-01", time:"5:00 PM", cat:"social", loc:"Splash Sports Bar", lat:37.7745, lng:-122.4090, desc:"A small VIP dinner + World Cup watch party. A curated group of leaders across AI, human data, infrastructure, evals, and frontier labs. Drinks, food, and soccer. Limited spots." },
+  { id:37, name:"Harness the Agent — Happy Hour by Orkes @ Chotto Matte", host:"Orkes", date:"2026-07-01", time:"5:30 PM – 8:00 PM", cat:"tech", loc:"Chotto Matte, 50 O'Farrell St", lat:37.7858, lng:-122.4080, desc:"You spent the day talking about building agents — now talk about keeping them from going off the rails. Drinks and real conversation about shipping agents in production. Meet the team behind Netflix Conductor." },
+  { id:38, name:"Teaching AI the \"Why\" Behind Decisions", host:"Neo4j", date:"2026-07-01", time:"5:30 PM", cat:"tech", loc:"DG717, San Francisco", lat:37.7826, lng:-122.4060, desc:"AI Agents backed by context graphs could be the next big opportunity. The value lies in capturing rich decision traces — the \"why\" behind every action — for smarter, more trustworthy decision-making at scale." },
+  { id:39, name:"AAuth Night: Moving Beyond OAuth", host:"Insecure Agents", date:"2026-07-01", time:"6:00 PM", cat:"tech", loc:"111 Minna Gallery", lat:37.7873, lng:-122.3996, desc:"AAuth is a new auth protocol designed for agents, built by the author of OAuth, Dick Hardt. Lightning talks and live demos: calling resources without API keys, mission-bounded authority, multi-agent delegation chains. Panel Q&A." },
+  { id:40, name:"AIE World's Fair Afterparty (Tailscale, Docker, Aikido, Inngest, Rootly)", host:"Tailscale & friends", date:"2026-07-01", time:"6:00 PM – 9:00 PM", cat:"social", loc:"San Francisco", lat:37.7838, lng:-122.4050, approx:true, desc:"The expo floor is closing, your brain is full of vector databases — time to trade the keyboard for competitive throwing. High-tech digital darts, custom cocktails, and sharp networking at a premier darts lounge." },
+  { id:41, name:"AI Infra After Dark", host:"Amplify & Vermilion Cliffs", date:"2026-07-01", time:"6:00 PM – 9:00 PM", cat:"tech", loc:"Founders Garage", lat:37.7700, lng:-122.4100, desc:"A casual happy hour for engineers and founders building the infrastructure behind modern AI. Hosted at the Founders Garage. People working across agents, model tooling, data systems, evals, and observability." },
+  { id:42, name:"AI + Infrastructure Leaders Dinner", host:"Cleric", date:"2026-07-01", time:"6:00 PM – 9:00 PM", cat:"dinner", loc:"KAIYŌ Rooftop", lat:37.7900, lng:-122.4020, approx:true, desc:"A private dinner for 15-20 senior engineering and infrastructure leaders shaping how their orgs build, ship, and run software. Topics: agents in production, AI tooling adoption, org-structure shifts, reliability. By approval only." },
+  { id:43, name:"Engineers Night Out w/ Unblocked & Comet", host:"Unblocked & Comet", date:"2026-07-01", time:"6:00 PM – 8:00 PM", cat:"social", loc:"San Francisco", lat:37.7842, lng:-122.4032, approx:true, desc:"An Engineers Night Out — exclusively for AIE attendees. Drinks, light bites, and rooftop views. RSVP only; spots are limited." },
+  { id:44, name:"Harness Engineering: Building Reliable AI Systems", host:"Tessl (AI Native Dev)", date:"2026-07-01", time:"6:00 PM – 9:00 PM", cat:"tech", loc:"San Francisco", lat:37.7848, lng:-122.4038, approx:true, desc:"A fireside on Harness Engineering with Guy Podjarny (Tessl) and Steve Yegge — moving beyond experimentation to build AI-powered systems that are reliable, trustworthy, and production-ready. Audience Q&A and networking." },
+  { id:45, name:"Inside The AI Coding Stack", host:"FriendliAI, NVIDIA, MiniMax & Kilo", date:"2026-07-01", time:"6:00 PM – 9:00 PM", cat:"tech", loc:"San Francisco", lat:37.7830, lng:-122.4042, approx:true, desc:"An invite-only evening exploring the full AI coding stack, from hardware to agentic workflows. Talks from NVIDIA, FriendliAI, MiniMax, and Kilo on GPU trends, inference performance, reasoning models, and agentic coding. 80 attendees max." },
+  { id:46, name:"Tokenmaxxing Arcade Night & Happy Hour", host:"Span", date:"2026-07-01", time:"6:00 PM – 9:00 PM", cat:"general", loc:"Thriller Social Club", lat:37.7770, lng:-122.4130, desc:"The only token spend with immediate ROI. Come waste tokens the old-fashioned way and decompress after a full day of AI. No panels, no demos — just games, drinks, food, and human-in-the-loop competition. 10-minute walk from Moscone." },
+  { id:47, name:"Warp and Sequoia: AI Engineer After Hours", host:"Warp & Sequoia", date:"2026-07-01", time:"6:00 PM – 11:00 PM", cat:"tech", loc:"Novela, 662 Mission St", lat:37.7868, lng:-122.4012, desc:"An exclusive evening of conversation, handcrafted cocktails, and company. A fireside chat with Zach Lloyd (Warp) and Paige Bailey (Google DeepMind) on Crafting Software Factories, followed by networking and entertainment." },
+  { id:48, name:"Stripe x Metronome Startup Night", host:"Stripe & Metronome", date:"2026-07-01", time:"6:00 PM – 9:00 PM", cat:"social", loc:"SPIN San Francisco, 690 Folsom St", lat:37.7853, lng:-122.3985, desc:"Calling all founders: the Stripe and Metronome after-party at AIE. Taking over SPIN SF, minutes from Moscone West — off-the-clock networking, food, drinks, and connections over ping-pong, plus the World Cup on view." },
+  { id:49, name:"Vercel x Merge x Factory: AI Engineer After Dark", host:"Vercel", date:"2026-07-01", time:"6:30 PM – 9:30 PM", cat:"social", loc:"SF MOMA, 151 3rd St", lat:37.7857, lng:-122.4011, desc:"The official AI Engineer after-party. Meet the builders shaping AI engineering. DJ all night, drinks and bites on the house, art, and lightning talks from Vercel and partners (Runlayer, MiniMax, Neon, Browserbase, Factory & Fireworks)." },
+  { id:50, name:"Cloudflare Run Club // SF 5K", host:"Cloudflare", date:"2026-07-02", time:"7:45 AM – 9:00 AM", cat:"general", loc:"Yerba Buena Gardens", lat:37.7849, lng:-122.4029, desc:"Come move your body and meet awesome humans. A scenic 5K loop from Yerba Buena Gardens to the Ferry Building and back. Limited-edition swag for the first 50 attendees." },
+  { id:51, name:"No Half-Baked Agents: Breakfast with Inngest & Nebius", host:"Inngest & Nebius", date:"2026-07-02", time:"8:00 AM – 9:30 AM", cat:"workshop", loc:"San Francisco", lat:37.7835, lng:-122.4025, approx:true, desc:"The last day of AIE calls for a proper breakfast. Breakfast tacos, coffee & matcha, good music, and the people building the GPU infrastructure and reliability layer your agents depend on — just steps from the show." },
+  { id:52, name:"AI Engineer Trivia Night", host:"Sanity, Temporal, OpenAI & Entire", date:"2026-07-02", time:"4:30 PM – 8:30 PM", cat:"general", loc:"Standard Deviant Brewing, Pier 70", lat:37.7600, lng:-122.3870, desc:"The anti-networking event: trivia for people actually shipping AI products. A \"Vibe Coding disasters\" round, \"Hallucination fascination\" guessing game, tool demos, cold beer, real food, prizes. Buses run from Moscone." },
+  { id:53, name:"AI Happy Hour — July 4th Edition", host:"You.com, ERIA, AI Insiders & Founders Bay", date:"2026-07-02", time:"5:00 PM – 9:00 PM", cat:"social", loc:"San Francisco", lat:37.7848, lng:-122.4048, approx:true, desc:"A special Independence Day edition of AI Happy Hour. Conversations on startups, venture capital, foundation models, AI applications, agentic systems, and enterprise AI — alongside drinks, networking, and a vibrant builder community." },
+  { id:54, name:"AIE World's Fair Rooftop Afterparty (Apify × Massive × TopK)", host:"Apify, Massive & TopK", date:"2026-07-02", time:"6:30 PM – 11:00 PM", cat:"social", loc:"European Startup Embassy, 461 Bryant St", lat:37.7825, lng:-122.3955, desc:"A post-conference afterparty at the European Startup Embassy, a short walk from Moscone West. Rooftop hangs, music, karaoke, and the World Cup quarter final at 8 PM live from Vancouver. No panels, no demos." },
+  { id:56, name:"BabyAGI x Physical AI happy hour", host:"Yohei (Untapped Capital) & Shrey Kothari (Antim Labs)", date:"2026-06-30", time:"6:00 PM – 8:00 PM", cat:"social", loc:"Dragon Horse, 917 Folsom St", lat:37.7798312, lng:-122.4036628, desc:"A happy hour bringing together investors and builders across AI agents, 3D simulations, and Physical AI. Friends in town for AI Engineer World's Fair connect with SF-local AI folks to share ideas. Hosted by Yohei (Untapped Capital) and Antim Labs. Space is limited; approval required. RSVP at luma.com/happybabyagi." },
+  { id:55, name:"Moscone West — Main Venue", host:"AI Engineer", date:"2026-06-29", time:"All days (Jun 29 – Jul 2)", cat:"general", loc:"Moscone West, 800 Howard St", lat:37.7837, lng:-122.4014, isMoscone:true, desc:"The primary AI Engineer World's Fair venue. Conference keynotes, talks, the expo hall, and main stage run here Monday through Thursday. Everything else on this map orbits it." }
+];
+
+// ---------- time parsing ----------
+function parseStartMinutes(timeStr) {
+  const m = timeStr.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (!m) return 9999; // undated / "All days" sort last within a day
+  let h = parseInt(m[1], 10);
+  const min = m[2] ? parseInt(m[2], 10) : 0;
+  const ap = m[3].toUpperCase();
+  if (ap === "PM" && h !== 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  return h * 60 + min;
+}
+function parseTimes(timeStr) {
+  const matches = [...timeStr.matchAll(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/gi)];
+  const toObj = (mm) => {
+    let h = parseInt(mm[1],10); const min = mm[2]?parseInt(mm[2],10):0; const ap = mm[3].toUpperCase();
+    if (ap==="PM"&&h!==12) h+=12; if (ap==="AM"&&h===12) h=0;
+    return { h, min };
+  };
+  const start = matches[0] ? toObj(matches[0]) : null;
+  const end = matches[1] ? toObj(matches[1]) : null;
+  return { start, end };
+}
+EVENTS.forEach(e => { e._sort = parseStartMinutes(e.time); });
+
+// is an event "live" at a given minute-of-day? untimed events count as always-on
+function eventActiveAt(e, t) {
+  const tt = parseTimes(e.time);
+  if (!tt.start) return { active: true, untimed: true };
+  const s = tt.start.h * 60 + tt.start.min;
+  let en = tt.end ? (tt.end.h * 60 + tt.end.min) : s + 120;
+  if (en < s) en += 24 * 60; // crosses midnight
+  return { active: t >= s && t <= en, untimed: false };
+}
+
+// ---------- state ----------
+const state = {
+  activeCats: new Set(["social","tech","workshop","dinner","general"]),
+  activeDay: "all",
+  query: "",
+  selected: null,
+  timeMode: false,
+  clock: 1080
+};
+
+const DAYS = [...new Set(EVENTS.map(e => e.date))].sort();
+function dayMeta(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  return {
+    dow: d.toLocaleDateString("en-US",{weekday:"short"}),
+    date: d.getDate(),
+    month: d.toLocaleDateString("en-US",{month:"short"}),
+    full: d.toLocaleDateString("en-US",{weekday:"long", month:"long", day:"numeric"})
+  };
+}
+
+// ---------- map setup ----------
+let map, markers = {}, mosconeMarker, walkRing, currentBase = "dark";
+function initMap() {
+  map = L.map("map", { zoomControl: true, scrollWheelZoom: true }).setView([MOSCONE.lat, MOSCONE.lng], 14);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap", subdomains: "abc", maxZoom: 19
+  }).addTo(map);
+  document.getElementById("map").classList.add("base-dark");
+
+  // ~10 minute walk ring (about 800m)
+  walkRing = L.circle([MOSCONE.lat, MOSCONE.lng], {
+    radius: 850, color: "#8E9AB8", weight: 1.5, dashArray: "4 6",
+    fillColor: "#8E9AB8", fillOpacity: 0.05, interactive: false
+  }).addTo(map);
+
+  EVENTS.forEach(e => {
+    if (e.isMoscone) {
+      const icon = L.divIcon({ className: "", html: '<div class="moscone-marker"><span>◆</span></div>', iconSize: [30,30], iconAnchor: [15,15] });
+      mosconeMarker = L.marker([e.lat, e.lng], { icon, zIndexOffset: 1000 }).addTo(map);
+      mosconeMarker.bindPopup(buildPopup(e));
+      mosconeMarker.on("click", () => openDrawer(e.id));
+      return;
+    }
+    const c = CATS[e.cat].color;
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="pin-marker" data-id="${e.id}" style="background:${c}"></div>`,
+      iconSize: [18,18], iconAnchor: [9,16], popupAnchor: [0,-14]
+    });
+    const mk = L.marker([e.lat, e.lng], { icon }).addTo(map);
+    mk.bindPopup(buildPopup(e));
+    mk.on("click", () => { state.selected = e.id; renderAgenda(); });
+    mk.on("popupopen", () => {
+      const link = document.querySelector(`.pop-link[data-id="${e.id}"]`);
+      if (link) link.addEventListener("click", () => openDrawer(e.id));
+    });
+    markers[e.id] = mk;
+  });
+}
+
+function buildPopup(e) {
+  const cat = CATS[e.cat];
+  const dm = dayMeta(e.date);
+  return `<div>
+    <span class="pop-cat" style="background:${cat.bg};color:${cat.text}">${cat.label}</span>
+    <div class="pop-title">${escapeHtml(e.name)}</div>
+    <div class="pop-meta">${dm.dow} ${dm.month} ${dm.date} · ${escapeHtml(e.time)}</div>
+    <div class="pop-meta">${escapeHtml(e.loc)}</div>
+    <span class="pop-link" data-id="${e.id}">View details →</span>
+  </div>`;
+}
+
+// ---------- render scrubber ----------
+function renderScrubber() {
+  const el = document.getElementById("scrubber");
+  let html = `<button class="day-pill all ${state.activeDay==='all'?'active':''}" data-day="all"><span class="dp-date">All days</span></button>`;
+  DAYS.forEach(d => {
+    const dm = dayMeta(d);
+    const count = EVENTS.filter(e => e.date===d && !e.isMoscone).length;
+    html += `<button class="day-pill ${state.activeDay===d?'active':''}" data-day="${d}">
+      <span class="dp-dow">${dm.dow}</span>
+      <span class="dp-date">${dm.month} ${dm.date}</span>
+      <span class="dp-count">${count} event${count!==1?'s':''}</span>
+    </button>`;
+  });
+  el.innerHTML = html;
+  el.querySelectorAll(".day-pill").forEach(p => {
+    p.addEventListener("click", () => {
+      state.activeDay = p.dataset.day;
+      renderScrubber(); renderAgenda();
+    });
+  });
+}
+
+// ---------- filtering ----------
+function visibleEvents() {
+  const q = state.query.toLowerCase().trim();
+  return EVENTS.filter(e => {
+    if (e.isMoscone) return false;
+    if (!state.activeCats.has(e.cat)) return false;
+    if (state.activeDay !== "all" && e.date !== state.activeDay) return false;
+    if (q) {
+      const hay = (e.name + " " + e.host + " " + e.loc + " " + e.desc).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+// ---------- render agenda ----------
+function renderAgenda() {
+  const base = visibleEvents();
+  const timeActive = state.timeMode ? base.filter(e => eventActiveAt(e, state.clock).active) : base;
+  const listSet = state.timeMode ? timeActive : base;
+
+  document.getElementById("visibleCount").textContent = listSet.length;
+  if (state.timeMode) {
+    document.getElementById("clockCount").textContent = timeActive.length + " live";
+  }
+
+  // map marker visibility + highlight
+  Object.entries(markers).forEach(([id, mk]) => {
+    const e = EVENTS.find(x => x.id == id);
+    const shown = base.includes(e);
+    const hot = state.timeMode && timeActive.includes(e);
+    const node = mk.getElement()?.querySelector(".pin-marker");
+    if (node) {
+      node.classList.toggle("dim", !shown || (state.timeMode && !hot));
+      node.classList.toggle("hot", shown && hot);
+      node.classList.toggle("big", state.selected == id);
+    }
+    mk.setZIndexOffset(state.selected == id ? 900 : (hot ? 500 : (shown ? 100 : 0)));
+  });
+
+  const agenda = document.getElementById("agenda");
+  if (listSet.length === 0) {
+    const msg = state.timeMode
+      ? `<div class="big">Nothing live at ${minToLabel(state.clock)}</div><div>Drag the timeline or hit play to find the next event.</div>`
+      : `<div class="big">No events match</div><div>Try enabling more categories or clearing the search.</div>`;
+    agenda.innerHTML = `<div class="empty">${msg}</div>`;
+    return;
+  }
+
+  const byDay = {};
+  listSet.forEach(e => { (byDay[e.date] = byDay[e.date] || []).push(e); });
+  Object.values(byDay).forEach(arr => arr.sort((a,b) => a._sort - b._sort));
+
+  let html = "";
+  Object.keys(byDay).sort().forEach(date => {
+    const dm = dayMeta(date);
+    const arr = byDay[date];
+    html += `<div class="day-block">
+      <div class="day-bar">
+        <h2>${dm.full}</h2>
+        <span class="dcount">${arr.length}</span>
+      </div>`;
+    arr.forEach(e => {
+      const cat = CATS[e.cat];
+      const t = parseTimes(e.time);
+      const startTxt = t.start ? fmt(t.start) : e.time;
+      const endTxt = t.end ? fmt(t.end) : "";
+      html += `<div class="event-row ${state.selected==e.id?'sel':''}" data-id="${e.id}" style="--rowc:${cat.color}">
+        <div class="ev-time">${escapeHtml(startTxt)}${endTxt?`<span class="end">${endTxt}</span>`:""}</div>
+        <div class="ev-body">
+          <div class="ev-title">${escapeHtml(e.name)}</div>
+          <div class="ev-loc"><span class="pin">●</span>${escapeHtml(e.loc)}${e.approx?' <span style="color:var(--ink-faint)">~</span>':''}</div>
+          <div class="ev-host">${escapeHtml(e.host)}</div>
+          <span class="ev-cat" style="background:${cat.bg};color:${cat.text}">${cat.label}</span>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  agenda.innerHTML = html;
+
+  agenda.querySelectorAll(".event-row").forEach(row => {
+    row.addEventListener("click", () => {
+      const id = parseInt(row.dataset.id, 10);
+      state.selected = id;
+      renderAgenda();
+      flyTo(id);
+      openDrawer(id);
+    });
+  });
+}
+
+function fmt(t) {
+  let h = t.h, ap = "AM";
+  if (h >= 12) { ap = "PM"; if (h > 12) h -= 12; }
+  if (h === 0) h = 12;
+  const min = t.min.toString().padStart(2,"0");
+  return `${h}:${min} ${ap}`;
+}
+
+function flyTo(id) {
+  const e = EVENTS.find(x => x.id === id);
+  if (!e || !markers[id]) return;
+  if (window.innerWidth > 860 || document.getElementById("mapCol").classList.contains("hide-mobile") === false) {
+    map.flyTo([e.lat, e.lng], 15, { duration: 0.6 });
+    setTimeout(() => markers[id]?.openPopup(), 650);
+  }
+}
+
+// ---------- drawer ----------
+function openDrawer(id) {
+  const e = EVENTS.find(x => x.id === id);
+  if (!e) return;
+  const cat = CATS[e.cat];
+  const dm = dayMeta(e.date);
+  document.getElementById("dAccent").style.background = cat.color;
+  const dCat = document.getElementById("dCat");
+  dCat.textContent = cat.label;
+  dCat.style.background = cat.bg; dCat.style.color = cat.text;
+  document.getElementById("dTitle").textContent = e.name;
+
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.loc + ", San Francisco")}`;
+  const walkUrl = `https://www.google.com/maps/dir/?api=1&origin=${MOSCONE.lat},${MOSCONE.lng}&destination=${e.lat},${e.lng}&travelmode=walking`;
+
+  document.getElementById("dBody").innerHTML = `
+    <div class="d-field"><div class="d-label">When</div><div class="d-value mono">${dm.full}<br>${escapeHtml(e.time)}</div></div>
+    <div class="d-field"><div class="d-label">Where</div><div class="d-value">${escapeHtml(e.loc)}</div>${e.approx?'<div class="approx-note">Approx. location — venue listed only as a general area. Check the official RSVP for the exact address.</div>':''}</div>
+    <div class="d-field"><div class="d-label">Host</div><div class="d-value">${escapeHtml(e.host)}</div></div>
+    <div class="d-field"><div class="d-label">About</div><div class="d-desc">${escapeHtml(e.desc)}</div></div>
+    <div class="d-field"><div class="d-label">Actions</div>
+      <div class="d-actions">
+        <button class="d-btn primary" id="icsBtn"><span class="ic">↓</span>Add to calendar</button>
+        <a class="d-btn" href="${mapsUrl}" target="_blank" rel="noopener"><span class="ic">⊕</span>Open in Maps</a>
+        ${!e.isMoscone?`<a class="d-btn" href="${walkUrl}" target="_blank" rel="noopener"><span class="ic">⊳</span>Walk from Moscone</a>`:''}
+      </div>
+    </div>`;
+
+  document.getElementById("icsBtn").addEventListener("click", () => downloadICS(e));
+  document.getElementById("drawer").classList.add("open");
+  document.getElementById("drawer").setAttribute("aria-hidden","false");
+  document.getElementById("scrim").classList.add("open");
+}
+function closeDrawer() {
+  document.getElementById("drawer").classList.remove("open");
+  document.getElementById("drawer").setAttribute("aria-hidden","true");
+  document.getElementById("scrim").classList.remove("open");
+}
+
+// ---------- ICS export ----------
+function downloadICS(e) {
+  try {
+    const t = parseTimes(e.time);
+    const [y, mo, d] = e.date.split("-").map(Number);
+    const pad = n => String(n).padStart(2,"0");
+    let dtStart, dtEnd, allDay = false;
+    if (t.start) {
+      dtStart = `${y}${pad(mo)}${pad(d)}T${pad(t.start.h)}${pad(t.start.min)}00`;
+      const end = t.end || { h: Math.min(t.start.h + 2, 23), min: t.start.min };
+      dtEnd = `${y}${pad(mo)}${pad(d)}T${pad(end.h)}${pad(end.min)}00`;
+    } else {
+      allDay = true;
+      dtStart = `${y}${pad(mo)}${pad(d)}`;
+      const nd = new Date(Date.UTC(y, mo-1, d+1));
+      dtEnd = `${nd.getUTCFullYear()}${pad(nd.getUTCMonth()+1)}${pad(nd.getUTCDate())}`;
+    }
+    const esc = s => String(s).replace(/[\\;,]/g, m => "\\"+m).replace(/\n/g, "\\n");
+    const dt = allDay ? `;VALUE=DATE:${dtStart}` : `;TZID=America/Los_Angeles:${dtStart}`;
+    const de = allDay ? `;VALUE=DATE:${dtEnd}` : `;TZID=America/Los_Angeles:${dtEnd}`;
+    const ics = [
+      "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//AIE Side Event Navigator//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+      `UID:aie-${e.id}@worldsfair2026`,
+      `DTSTART${dt}`, `DTEND${de}`,
+      `SUMMARY:${esc(e.name)}`,
+      `LOCATION:${esc(e.loc + ", San Francisco")}`,
+      `DESCRIPTION:${esc((e.host?("Host: "+e.host+"\n"):"") + e.desc)}`,
+      "END:VEVENT","END:VCALENDAR"
+    ].join("\r\n");
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = e.name.replace(/[^a-z0-9]+/gi,"-").toLowerCase().slice(0,50) + ".ics";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    console.error("ICS export failed:", err);
+    alert("Could not generate the calendar file. Error: " + err.message);
+  }
+}
+
+// ---------- filters / search wiring ----------
+document.querySelectorAll(".chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    const cat = chip.dataset.cat;
+    if (state.activeCats.has(cat)) { state.activeCats.delete(cat); chip.classList.add("off"); chip.classList.remove("active"); }
+    else { state.activeCats.add(cat); chip.classList.remove("off"); chip.classList.add("active"); }
+    renderAgenda();
+  });
+});
+
+document.getElementById("search").addEventListener("input", (ev) => {
+  state.query = ev.target.value;
+  renderAgenda();
+});
+
+document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+document.getElementById("scrim").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeDrawer(); });
+
+// mobile view toggle
+document.querySelectorAll("#viewToggle button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#viewToggle button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const v = btn.dataset.view;
+    document.getElementById("agenda").classList.toggle("hide-mobile", v === "map");
+    document.getElementById("mapCol").classList.toggle("hide-mobile", v === "list");
+    if (v === "map") setTimeout(() => map.invalidateSize(), 100);
+  });
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+function minToLabel(t) {
+  let h = Math.floor(t / 60), min = t % 60, ap = "AM";
+  if (h >= 12) { ap = "PM"; if (h > 12) h -= 12; }
+  if (h === 0) h = 12;
+  return `${h}:${String(min).padStart(2,"0")} ${ap}`;
+}
+
+// ---------- timeline wiring ----------
+const clockEl = document.getElementById("clock");
+const timeToggle = document.getElementById("timeToggle");
+const playBtn = document.getElementById("playBtn");
+let playTimer = null;
+
+function updateClockReadout() {
+  document.getElementById("clockReadout").textContent = minToLabel(state.clock);
+}
+
+timeToggle.addEventListener("click", () => {
+  state.timeMode = !state.timeMode;
+  timeToggle.classList.toggle("on", state.timeMode);
+  document.getElementById("timeline").hidden = !state.timeMode;
+  if (!state.timeMode) stopPlay();
+  updateClockReadout();
+  renderAgenda();
+});
+
+clockEl.addEventListener("input", () => {
+  state.clock = parseInt(clockEl.value, 10);
+  updateClockReadout();
+  renderAgenda();
+});
+
+function stopPlay() {
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  playBtn.textContent = "▶";
+  playBtn.classList.remove("playing");
+}
+playBtn.addEventListener("click", () => {
+  if (playTimer) { stopPlay(); return; }
+  playBtn.textContent = "❚❚";
+  playBtn.classList.add("playing");
+  playTimer = setInterval(() => {
+    let v = parseInt(clockEl.value, 10) + 15;
+    if (v > parseInt(clockEl.max, 10)) v = parseInt(clockEl.min, 10);
+    clockEl.value = v;
+    state.clock = v;
+    updateClockReadout();
+    renderAgenda();
+  }, 380);
+});
+
+// ---------- basemap toggle ----------
+document.querySelectorAll("#basemapToggle button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const base = btn.dataset.base;
+    if (base === currentBase) return;
+    const mapEl = document.getElementById("map");
+    mapEl.classList.toggle("base-dark", base === "dark");
+    mapEl.classList.toggle("base-light", base === "light");
+    currentBase = base;
+    document.querySelectorAll("#basemapToggle button").forEach(b => b.classList.toggle("active", b.dataset.base === base));
+  });
+});
+
+// ---------- boot ----------
+initMap();
+renderScrubber();
+renderAgenda();
+setTimeout(() => map.invalidateSize(), 200);
+</script>
+</body>
+</html>
