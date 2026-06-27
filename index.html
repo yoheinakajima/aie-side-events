@@ -934,6 +934,7 @@ function openDrawer(id) {
 
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.loc + ", San Francisco")}`;
   const walkUrl = `https://www.google.com/maps/dir/?api=1&origin=${MOSCONE.lat},${MOSCONE.lng}&destination=${e.lat},${e.lng}&travelmode=walking`;
+  const eventUrl = e.url || `https://www.google.com/search?q=${encodeURIComponent(e.name + " " + e.host + " AI Engineer World's Fair")}`;
 
   document.getElementById("dBody").innerHTML = `
     <div class="d-field"><div class="d-label">When</div><div class="d-value mono">${dm.full}<br>${escapeHtml(e.time)}</div></div>
@@ -943,6 +944,7 @@ function openDrawer(id) {
     <div class="d-field"><div class="d-label">Actions</div>
       <div class="d-actions">
         <button class="d-btn primary" id="icsBtn"><span class="ic">↓</span>Add to calendar</button>
+        <a class="d-btn" href="${eventUrl}" target="_blank" rel="noopener"><span class="ic">↗</span>Open event page</a>
         <a class="d-btn" href="${mapsUrl}" target="_blank" rel="noopener"><span class="ic">⊕</span>Open in Maps</a>
         ${!e.isMoscone?`<a class="d-btn" href="${walkUrl}" target="_blank" rel="noopener"><span class="ic">⊳</span>Walk from Moscone</a>`:''}
       </div>
