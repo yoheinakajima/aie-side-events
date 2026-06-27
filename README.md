@@ -11,7 +11,7 @@ An interactive map and timeline for AI Engineer World's Fair side events in San 
 - **Time-of-day clock.** Turn on the timeline and scrub, or hit play, to watch pins light up and the list filter to events live at that moment.
 - **Category filters.** Social, Technical, Workshop, Dinner, General. Toggle any combination.
 - **Search** across names, hosts, venues, and descriptions.
-- **Per-event actions.** Add to calendar (.ics), open in Maps, and walking directions from Moscone West.
+- **Per-event actions.** Add to calendar (.ics), open the event page, open in Maps, and walking directions from Moscone West.
 - **Moscone West** is the anchor pin, with a ~10-minute walk ring so you can see what's nearby.
 
 ## Run locally
