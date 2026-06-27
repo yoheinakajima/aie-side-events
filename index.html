@@ -58,12 +58,11 @@
     z-index: 600;
   }
   .header-top {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: baseline;
-    justify-content: space-between;
     gap: 16px;
     padding: 16px 22px 12px;
-    flex-wrap: wrap;
   }
   .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .brand h1 {
@@ -86,6 +85,19 @@
     text-align: right;
   }
   .header-meta b { color: var(--ink); font-weight: 500; }
+  .header-clock {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .header-clock .hc-time { color: var(--ink); font-weight: 700; letter-spacing: 0.02em; }
+  @media (max-width: 860px) {
+    .header-top { grid-template-columns: 1fr; }
+    .header-clock { order: 3; text-align: left; }
+    .header-meta { text-align: left; }
+  }
 
   /* ---------- Day scrubber ---------- */
   .scrubber {
@@ -535,6 +547,9 @@
       <div class="brand">
         <h1>AI Engineer World's Fair</h1>
         <span class="sub">Side Event Navigator · 2026</span>
+      </div>
+      <div class="header-clock" id="headerClock">
+        <span class="hc-date"></span> · <span class="hc-time"></span>
       </div>
       <div class="header-meta">
         <b id="visibleCount">0</b> events shown · main venue <b>Moscone West</b><br>
@@ -1107,7 +1122,18 @@ document.querySelectorAll("#basemapToggle button").forEach(btn => {
   });
 });
 
+// ---------- header clock ----------
+function updateHeaderClock() {
+  const now = new Date();
+  const dateEl = document.querySelector("#headerClock .hc-date");
+  const timeEl = document.querySelector("#headerClock .hc-time");
+  if (dateEl) dateEl.textContent = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  if (timeEl) timeEl.textContent = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+}
+
 // ---------- boot ----------
+updateHeaderClock();
+setInterval(updateHeaderClock, 1000);
 initMap();
 renderScrubber();
 renderAgenda();
